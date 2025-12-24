@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>BlissyAI Lead Generator</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #020617;
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .box {
+      background: #0f172a;
+      padding: 30px;
+      border-radius: 12px;
+      width: 420px;
+    }
+    input, button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 12px;
+      border-radius: 6px;
+      border: none;
+    }
+    button {
+      background: #22c55e;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="box">
+    <h2>Generate Leads</h2>
+    <input id="keywords" placeholder="AI Consultant, Remote AI Jobs">
+    <button onclick="submit()">Generate</button>
+    <p id="status"></p>
+  </div>
+
+<script>
+async function submit() {
+  const keywords = document.getElementById("keywords").value
+    .split(",")
+    .map(k => k.trim())
+    .filter(Boolean);
+
+  document.getElementById("status").innerText = "Processing...";
+
+  const res = await fetch("http://localhost:8000/trigger", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ keywords })
+  });
+
+  const data = await res.json();
+  document.getElementById("status").innerText = data.message;
+}
+</script>
+</body>
+</html>
