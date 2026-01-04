@@ -15,20 +15,57 @@ app.add_middleware(
 
 N8N_WEBHOOK = "https://automation.blissyai.com/webhook/lead-keywords"
 
+
 class KeywordPayload(BaseModel):
     keywords: list[str]
 
+
 @app.get("/")
-def read_root():
-    return {"status": "active", "message": "BlissyAI Lead Generator Backend is running"}
+def health():
+    return {"status": "active"}
 
 @app.post("/trigger")
 def trigger(payload: KeywordPayload):
-    r = requests.post(N8N_WEBHOOK, json={
-        "keywords": payload.keywords
-    })
+    print("\n================= TRIGGER CALLED =================")
+    print("Keywords received:", payload.keywords)
+
+    r = requests.post(
+        N8N_WEBHOOK,
+        json={"keywords": payload.keywords},
+        timeout=300
+    )
+
+    print("n8n HTTP status:", r.status_code)
 
     if r.status_code != 200:
-        return {"message": "Failed to trigger workflow"}
+        print("❌ n8n failed")
+        return {
+            "status": "error",
+            "message": "Failed to trigger workflow"
+        }
 
-    return {"message": "Workflow started. Sheet will update soon."}
+    data = r.json()
+
+    print("🔽 RAW n8n RESPONSE:")
+    print(data)
+
+    # Handle array response
+    if isinstance(data, list) and len(data) > 0:
+        data = data[0]
+        print("ℹ️ Using first item from array")
+
+    sheet_url = data.get("sheet_url").replace("=", "")
+
+    print("📄 Extracted sheet_url:", sheet_url)
+    print("=================================================\n")
+
+    if sheet_url:
+        return {
+            "status": "success",
+            "sheet_url": sheet_url
+        }
+
+    return {
+        "status": "error",
+        "message": "Workflow finished but sheet URL missing"
+    }

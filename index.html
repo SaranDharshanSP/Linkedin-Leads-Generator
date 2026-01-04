@@ -1,64 +1,141 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>BlissyAI Lead Generator</title>
+  <meta charset="UTF-8" />
+  <title>BlissyAI | Lead Generator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
   <style>
     body {
-      font-family: Arial;
       background: #020617;
-      color: white;
+      color: #f8fafc;
+      font-family: Inter, sans-serif;
       display: flex;
-      justify-content: center;
       align-items: center;
-      height: 100vh;
+      justify-content: center;
+      min-height: 100vh;
     }
-    .box {
-      background: #0f172a;
-      padding: 30px;
-      border-radius: 12px;
+
+    .card {
+      background: rgba(15, 23, 42, 0.9);
+      padding: 32px;
+      border-radius: 16px;
       width: 420px;
+      text-align: center;
     }
-    input, button {
+
+    input {
       width: 100%;
       padding: 12px;
-      margin-top: 12px;
-      border-radius: 6px;
+      border-radius: 10px;
       border: none;
+      margin-bottom: 16px;
+      background: #1e293b;
+      color: white;
     }
+
     button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
       background: #22c55e;
       font-weight: bold;
       cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+    }
+
+    #result {
+      margin-top: 20px;
+      display: none;
+    }
+
+    .spinner {
+      width: 22px;
+      height: 22px;
+      border: 3px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 10px auto;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    a {
+      color: #22c55e;
+      text-decoration: none;
+      font-weight: bold;
     }
   </style>
 </head>
 
 <body>
-  <div class="box">
+  <div class="card">
     <h2>Generate Leads</h2>
-    <input id="keywords" placeholder="AI Consultant, Remote AI Jobs">
-    <button onclick="submit()">Generate</button>
-    <p id="status"></p>
+    <p>Enter keywords (comma separated)</p>
+
+    <input id="keywords" placeholder="NextJS Developer, Remote Jobs" />
+    <button id="btn" onclick="generate()">Generate Leads</button>
+
+    <div id="result"></div>
   </div>
 
-<script>
-async function submit() {
-  const keywords = document.getElementById("keywords").value
+ <script>
+async function generate() {
+  const input = document.getElementById("keywords");
+  const btn = document.getElementById("btn");
+  const result = document.getElementById("result");
+
+  const keywords = input.value
     .split(",")
     .map(k => k.trim())
     .filter(Boolean);
 
-  document.getElementById("status").innerText = "Processing...";
+  if (!keywords.length) {
+    alert("Enter at least one keyword");
+    return;
+  }
 
-  const res = await fetch("http://localhost:8000/trigger", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ keywords })
-  });
+  btn.disabled = true;
+  result.style.display = "block";
+  result.innerHTML = `
+    <div class="spinner"></div>
+    <p>Generating leads… please wait</p>
+  `;
 
-  const data = await res.json();
-  document.getElementById("status").innerText = data.message;
+  try {
+    const res = await fetch("http://localhost:8000/trigger", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ keywords })
+    });
+
+    const data = await res.json();
+    console.log(data);
+    if (data.status === "success") {
+      result.innerHTML = `
+        <p><strong>Leads Generated Successfully 🎉</strong></p>
+        <a href="${data.sheet_url}" target="_blank">
+          Open Google Sheet
+        </a>
+      `;
+    } else {
+      result.innerHTML = `<p>Error: ${data.message}</p>`;
+    }
+
+  } catch (err) {
+    result.innerHTML = `<p>Connection error</p>`;
+  } finally {
+    btn.disabled = false;
+  }
 }
 </script>
+
 </body>
 </html>
